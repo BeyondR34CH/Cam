@@ -7,6 +7,16 @@ using UnityEngine.UI;
 public class AppController : MonoBehaviour, IPointerClickHandler, IDragHandler
 {
     private const int MaxCameras = 4;
+#if UNITY_EDITOR
+    [SerializeField] private bool simulateCameras;
+    [SerializeField, Range(0, MaxCameras)] private int simulatedCount = 4;
+    private static readonly Color32[] PreviewColors =
+    {
+        new Color32(33, 97, 168, 255), new Color32(14, 126, 110, 255),
+        new Color32(174, 79, 33, 255), new Color32(118, 70, 166, 255)
+    };
+#endif
+
     private readonly List<RawImage> displays = new List<RawImage>(MaxCameras);
     private RectTransform panel;
     private bool vertical;
@@ -34,10 +44,20 @@ public class AppController : MonoBehaviour, IPointerClickHandler, IDragHandler
         var pending = new List<string>(MaxCameras);
         while (true)
         {
-            var devices = WebCamTexture.devices;
             pending.Clear();
-            for (int i = 0; i < Mathf.Min(devices.Length, MaxCameras); i++)
-                pending.Add(devices[i].name);
+#if UNITY_EDITOR
+            if (simulateCameras)
+            {
+                for (int i = 1; i <= simulatedCount; i++)
+                    pending.Add($"Preview {i}");
+            }
+            else
+#endif
+            {
+                var devices = WebCamTexture.devices;
+                for (int i = 0; i < Mathf.Min(devices.Length, MaxCameras); i++)
+                    pending.Add(devices[i].name);
+            }
 
             // Keep the user's order and live streams for devices still connected.
             bool changed = false;
@@ -54,17 +74,42 @@ public class AppController : MonoBehaviour, IPointerClickHandler, IDragHandler
             {
                 var display = new GameObject(device, typeof(RawImage)).GetComponent<RawImage>();
                 display.rectTransform.SetParent(panel, false);
+                displays.Add(display);
+                changed = true;
+#if UNITY_EDITOR
+                if (simulateCameras)
+                {
+                    CreatePreview(display, displays.Count);
+                    continue;
+                }
+#endif
                 var texture = new WebCamTexture(device);
                 display.texture = texture;
-                displays.Add(display);
                 texture.Play();
-                changed = true;
             }
 
             if (changed) Layout();
             yield return interval;
         }
     }
+
+#if UNITY_EDITOR
+    private void CreatePreview(RawImage display, int number)
+    {
+        display.color = PreviewColors[number - 1];
+        var label = new GameObject("Number", typeof(Text)).GetComponent<Text>();
+        label.rectTransform.SetParent(display.rectTransform, false);
+        label.rectTransform.anchorMin = Vector2.zero;
+        label.rectTransform.anchorMax = Vector2.one;
+        label.rectTransform.sizeDelta = Vector2.zero;
+        label.raycastTarget = false;
+        label.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        label.alignment = TextAnchor.MiddleCenter;
+        label.resizeTextForBestFit = true;
+        label.resizeTextMaxSize = 96;
+        label.text = number.ToString();
+    }
+#endif
 
     public void OnPointerClick(PointerEventData eventData)
     {
@@ -110,9 +155,11 @@ public class AppController : MonoBehaviour, IPointerClickHandler, IDragHandler
 
     private void Release(RawImage display)
     {
-        var texture = (WebCamTexture)display.texture;
-        texture.Stop();
-        Destroy(texture);
+        if (display.texture is WebCamTexture texture)
+        {
+            texture.Stop();
+            Destroy(texture);
+        }
         Destroy(display.gameObject);
     }
 
