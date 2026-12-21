@@ -220,8 +220,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 97f5f2af4871bdc4a831860d7ff56213, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  cam2: {fileID: 4456551979790269117, guid: 6f8df0e1fe2a70240acca935b99ef512, type: 3}
-  cam3: {fileID: 998821951108889247, guid: 1cdbe74d7adebe14d8fb3ccb251b7431, type: 3}
 --- !u!1 &873847949
 GameObject:
   m_ObjectHideFlags: 0

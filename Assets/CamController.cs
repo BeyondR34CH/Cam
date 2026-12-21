@@ -16,7 +16,7 @@ public class CamController : MonoBehaviour
     {
         if (WebCamTexture.devices.Length == 0)
         {
-            buttonText.text = "������ͷ啊啊啊";
+            buttonText.text = "!无摄像头";
         }
         else
         {
@@ -41,7 +41,7 @@ public class CamController : MonoBehaviour
         else
         {
             currentCamIndex = 0;
-            buttonText.text = "������ͷ";
+            buttonText.text = "无摄像头";
         }
     }
 }
